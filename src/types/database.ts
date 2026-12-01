@@ -184,3 +184,25 @@ export interface DepartmentInfo {
   semesters_count: number;
   updated_at?: string;
 }
+
+export interface FacultyMember {
+  id: number;
+  name: string;
+  designation: string;
+  department: string;
+  qualification: string | null;
+  experience: string | null;
+  email: string | null;
+  phone: string | null;
+  display_order: number;
+}
+
+export interface OfficeStaffMember {
+  id: number;
+  name: string;
+  designation: string;
+  office_section: string;
+  email: string | null;
+  phone: string | null;
+  display_order: number;
+}

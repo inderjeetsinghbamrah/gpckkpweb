@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { MapPin, Phone, Mail, Database } from 'lucide-react';
+import { MapPin, Phone, Mail, GraduationCap } from 'lucide-react';
 import { DEFAULT_SITE_SETTINGS, settingsArrayToMap } from '@/lib/data/defaults';
 import type { SiteSetting } from '@/types/database';
 
@@ -58,8 +58,8 @@ export function Footer() {
               Communication Engineering (ECE).
             </p>
             <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#135d76]/20 bg-[#eaf4f7] px-3 py-1 text-xs font-medium text-[#135d76]">
-              <Database className="h-3.5 w-3.5 text-[#d99b06]" />
-              <span>Schema aligned to gpckot2026 · Supabase-ready</span>
+              <GraduationCap className="h-3.5 w-3.5 text-[#d99b06]" />
+              <span>Dept. of Technical Education &amp; Industrial Training, Punjab</span>
             </div>
           </div>
 
@@ -121,7 +121,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-6 text-xs text-slate-500 sm:flex-row">
           <p>© 2026 Government Polytechnic College, Kotkapura. All rights reserved.</p>
-          <p>Built for dynamic Supabase integration</p>
+          <p>Affiliated to PSBTE &amp; IT, Chandigarh · Approved by AICTE, New Delhi</p>
         </div>
       </div>
     </footer>

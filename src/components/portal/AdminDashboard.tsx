@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_DEPARTMENTS,
+  DEFAULT_FACULTY,
+  DEFAULT_OFFICE_STAFF,
   DEFAULT_SITE_SETTINGS,
 } from '@/lib/data/defaults';
 import type { AppDatabaseState } from '@/lib/data/repository';
@@ -24,9 +26,11 @@ import { appendActivity, saveDbState } from '@/lib/data/repository';
 import type {
   AuthSession,
   DepartmentInfo,
+  FacultyMember,
   GalleryItem,
   NewsItem,
   NoticeItem,
+  OfficeStaffMember,
   SiteSetting,
 } from '@/types/database';
 
@@ -36,7 +40,7 @@ interface AdminDashboardProps {
   onUpdateDb: (next: AppDatabaseState) => void;
 }
 
-type AdminTab = 'cms' | 'notices' | 'media' | 'activity';
+type AdminTab = 'cms' | 'directory' | 'notices' | 'media' | 'activity';
 
 export function AdminDashboard({
   session,
@@ -56,10 +60,21 @@ export function AdminDashboard({
   const [departments, setDepartments] =
     useState<DepartmentInfo[]>(DEFAULT_DEPARTMENTS);
 
-  // Live notices & media state
+  // Live notices, media & directory state
   const [notices, setNotices] = useState<NoticeItem[]>(db.notices);
   const [news, setNews] = useState<NewsItem[]>(db.news);
   const [gallery, setGallery] = useState<GalleryItem[]>(db.gallery);
+  const [faculty, setFaculty] = useState<FacultyMember[]>(DEFAULT_FACULTY);
+  const [staff, setStaff] = useState<OfficeStaffMember[]>(DEFAULT_OFFICE_STAFF);
+
+  // Directory form
+  const [dirType, setDirType] = useState<'faculty' | 'staff'>('faculty');
+  const [dirName, setDirName] = useState('');
+  const [dirDesignation, setDirDesignation] = useState('');
+  const [dirDeptOrSection, setDirDeptOrSection] = useState('CSE');
+  const [dirQualification, setDirQualification] = useState('');
+  const [dirEmail, setDirEmail] = useState('');
+  const [dirPhone, setDirPhone] = useState('');
 
   // Forms
   const [noticeText, setNoticeText] = useState('');
@@ -81,6 +96,8 @@ export function AdminDashboard({
           notices?: NoticeItem[];
           news?: NewsItem[];
           gallery?: GalleryItem[];
+          faculty?: FacultyMember[];
+          staff?: OfficeStaffMember[];
         }) => {
           if (!active) return;
           setConnected(Boolean(data.connected));
@@ -89,6 +106,8 @@ export function AdminDashboard({
           if (data.notices?.length) setNotices(data.notices);
           if (data.news?.length) setNews(data.news);
           if (data.gallery?.length) setGallery(data.gallery);
+          if (data.faculty?.length) setFaculty(data.faculty);
+          if (data.staff?.length) setStaff(data.staff);
         }
       )
       .catch(() => {
@@ -422,6 +441,7 @@ export function AdminDashboard({
         {(
           [
             { id: 'cms', label: 'Website Content (CMS)', icon: Globe },
+            { id: 'directory', label: 'Faculty & Staff', icon: Users },
             { id: 'notices', label: 'Notices Board', icon: Bell },
             { id: 'media', label: 'Press & Gallery', icon: Images },
             { id: 'activity', label: 'Activity Log', icon: Activity },
@@ -475,7 +495,11 @@ export function AdminDashboard({
                 <div
                   key={setting.key}
                   className={
-                    setting.key === 'hero_subtitle' ? 'md:col-span-2' : ''
+                    setting.key === 'hero_subtitle' ||
+                    setting.key === 'about_text' ||
+                    setting.key === 'principal_message'
+                      ? 'md:col-span-2'
+                      : ''
                   }
                 >
                   <label className="flex items-center justify-between text-xs font-semibold text-slate-600 uppercase">
@@ -484,7 +508,9 @@ export function AdminDashboard({
                       {setting.key}
                     </span>
                   </label>
-                  {setting.key === 'hero_subtitle' ? (
+                  {setting.key === 'hero_subtitle' ||
+                  setting.key === 'about_text' ||
+                  setting.key === 'principal_message' ? (
                     <textarea
                       rows={3}
                       value={setting.value}
@@ -752,6 +778,228 @@ export function AdminDashboard({
                   <button
                     type="button"
                     onClick={() => handleDeleteMedia('news', n.id)}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Faculty & Staff Directory */}
+      {tab === 'directory' && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+              <PlusCircle className="h-5 w-5 text-[#135d76]" />
+              <span>Add Faculty or Office Staff</span>
+            </h2>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!dirName.trim() || !dirDesignation.trim()) return;
+                setBusy(true);
+                setStatusMsg(null);
+                try {
+                  const res = await fetch('/api/admin/directory', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      type: dirType,
+                      name: dirName.trim(),
+                      designation: dirDesignation.trim(),
+                      department: dirDeptOrSection,
+                      office_section: dirDeptOrSection,
+                      qualification: dirQualification.trim(),
+                      email: dirEmail.trim(),
+                      phone: dirPhone.trim(),
+                    }),
+                  });
+                  const json = (await res.json()) as {
+                    item?: FacultyMember | OfficeStaffMember;
+                    error?: string;
+                  };
+                  if (!res.ok || !json.item) {
+                    throw new Error(json.error ?? 'Failed to add member.');
+                  }
+                  if (dirType === 'faculty') {
+                    setFaculty((prev) => [...prev, json.item as FacultyMember]);
+                  } else {
+                    setStaff((prev) => [...prev, json.item as OfficeStaffMember]);
+                  }
+                  setDirName('');
+                  setDirDesignation('');
+                  setDirQualification('');
+                  setDirEmail('');
+                  setDirPhone('');
+                  setStatusMsg({
+                    type: 'ok',
+                    text: `Added ${dirType} member to Supabase.`,
+                  });
+                } catch (err) {
+                  setStatusMsg({
+                    type: 'err',
+                    text: err instanceof Error ? err.message : 'Save failed.',
+                  });
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="mt-4 space-y-3"
+            >
+              <div className="flex gap-2">
+                {(['faculty', 'staff'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setDirType(t);
+                      setDirDeptOrSection(
+                        t === 'faculty' ? 'CSE' : 'Principal Office'
+                      );
+                    }}
+                    className={`rounded-xl px-4 py-2 text-xs font-semibold uppercase ${
+                      dirType === t
+                        ? 'bg-[#135d76] text-white'
+                        : 'border border-slate-200 bg-white text-slate-600'
+                    }`}
+                  >
+                    {t === 'faculty' ? 'Department Faculty' : 'Office Staff'}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                required
+                value={dirName}
+                onChange={(e) => setDirName(e.target.value)}
+                placeholder="Full Name (e.g. Er. A. Singh)"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 outline-none focus:border-[#135d76]"
+              />
+              <input
+                type="text"
+                required
+                value={dirDesignation}
+                onChange={(e) => setDirDesignation(e.target.value)}
+                placeholder="Designation (e.g. Lecturer / Senior Assistant)"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 outline-none focus:border-[#135d76]"
+              />
+              <input
+                type="text"
+                required
+                value={dirDeptOrSection}
+                onChange={(e) => setDirDeptOrSection(e.target.value)}
+                placeholder={
+                  dirType === 'faculty'
+                    ? 'Department (CSE, ECE, Applied Sciences, Workshop)'
+                    : 'Office Section (Principal Office, Accounts, Library)'
+                }
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 outline-none focus:border-[#135d76]"
+              />
+              {dirType === 'faculty' && (
+                <input
+                  type="text"
+                  value={dirQualification}
+                  onChange={(e) => setDirQualification(e.target.value)}
+                  placeholder="Qualification (e.g. M.Tech CSE)"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 outline-none focus:border-[#135d76]"
+                />
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  type="email"
+                  value={dirEmail}
+                  onChange={(e) => setDirEmail(e.target.value)}
+                  placeholder="Email (optional)"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 outline-none focus:border-[#135d76]"
+                />
+                <input
+                  type="text"
+                  value={dirPhone}
+                  onChange={(e) => setDirPhone(e.target.value)}
+                  placeholder="Phone (optional)"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 outline-none focus:border-[#135d76]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#135d76] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0d4457] disabled:opacity-50"
+              >
+                <Users className="h-4 w-4" />
+                <span>Add Member</span>
+              </button>
+            </form>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h3 className="text-sm font-bold tracking-wider text-slate-500 uppercase">
+              Faculty ({faculty.length}) &amp; Office Staff ({staff.length})
+            </h3>
+            <div className="mt-4 max-h-96 space-y-2 overflow-y-auto pr-1">
+              {faculty.map((f) => (
+                <div
+                  key={`fac-${f.id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3 text-sm"
+                >
+                  <div>
+                    <p className="font-semibold text-slate-800">
+                      [{f.department}] {f.name}
+                    </p>
+                    <p className="text-xs text-slate-500">{f.designation}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        const res = await fetch(
+                          `/api/admin/directory?type=faculty&id=${f.id}`,
+                          { method: 'DELETE' }
+                        );
+                        if (!res.ok) throw new Error('Delete failed.');
+                        setFaculty((prev) => prev.filter((x) => x.id !== f.id));
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              {staff.map((s) => (
+                <div
+                  key={`stf-${s.id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3 text-sm"
+                >
+                  <div>
+                    <p className="font-semibold text-slate-800">
+                      [{s.office_section}] {s.name}
+                    </p>
+                    <p className="text-xs text-slate-500">{s.designation}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        const res = await fetch(
+                          `/api/admin/directory?type=staff&id=${s.id}`,
+                          { method: 'DELETE' }
+                        );
+                        if (!res.ok) throw new Error('Delete failed.');
+                        setStaff((prev) => prev.filter((x) => x.id !== s.id));
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
                     className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                   >
                     <Trash2 className="h-4 w-4" />
